@@ -166,6 +166,19 @@ Les tests n'utilisent ni le réseau ni les VMs. Les résultats de scan réels (`
 
 ## Mise en ligne en HTTPS
 
+**Démonstration sur ce PC : `https://sentinelpath.local`** (certificat local de confiance, [mkcert](https://github.com/FiloSottile/mkcert)) :
+
+```powershell
+winget install FiloSottile.mkcert
+mkcert -install                                   # autorité de certification locale
+mkdir $HOME\.sentinelpath\certs; cd $HOME\.sentinelpath\certs
+mkcert -cert-file sentinelpath.pem -key-file sentinelpath-key.pem sentinelpath.local localhost 127.0.0.1
+# en administrateur : ajouter "127.0.0.1 sentinelpath.local" au fichier hosts
+.\scripts\start_https.ps1                         # depuis la racine du projet
+```
+
+Les certificats restent hors du dépôt. L'agent IA appelle alors l'API en HTTPS en ne faisant confiance qu'à cette autorité locale (`SENTINELPATH_CA_BUNDLE`).
+
 **Option recommandée : HTTPS privé, sans mot de passe (Tailscale Serve).** Vrai certificat, adresse `https://<machine>.<tailnet>.ts.net`, accessible uniquement aux membres du réseau Tailscale (l'équipe, le jury invité) :
 
 ```bash
