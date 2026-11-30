@@ -16,7 +16,13 @@ if (-not (Test-Path $cert) -or -not (Test-Path $key)) {
 }
 
 # L'agent IA interroge l'API en HTTPS et fait confiance a l'autorite locale mkcert.
-$caRoot = (& mkcert -CAROOT).Trim()
+$mkcert = (Get-Command mkcert -ErrorAction SilentlyContinue).Source
+if (-not $mkcert) {  # installe par winget mais PATH pas encore recharge
+    $mkcert = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse `
+        -Filter "mkcert*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+}
+if (-not $mkcert) { Write-Error "mkcert introuvable : winget install FiloSottile.mkcert"; exit 1 }
+$caRoot = (& $mkcert -CAROOT).Trim()
 $env:SENTINELPATH_API_URL = "https://localhost"
 $env:SENTINELPATH_CA_BUNDLE = Join-Path $caRoot "rootCA.pem"
 

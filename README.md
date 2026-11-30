@@ -141,10 +141,10 @@ Une règle `nmap *` donnerait en pratique un accès root (`--script`) : tous les
 Sans mot de passe, SentinelPath s'ouvre directement depuis ce PC et le réseau Tailscale, et refuse toute requête venant d'internet. Un mot de passe n'est nécessaire que pour une publication sur internet (Funnel) :
 
 ```bash
-python -m backend.auth      # demande le mot de passe et affiche les variables à définir
+python -m backend.auth      # demande le mot de passe et l'enregistre
 ```
 
-Le mot de passe n'est jamais stocké : seule son empreinte PBKDF2 l'est (`SENTINELPATH_PASSWORD_HASH`). `SENTINELPATH_AUTH=required` refuse tout accès tant qu'aucun mot de passe n'est défini.
+Le mot de passe n'est jamais stocké : seule son empreinte PBKDF2 l'est, dans `~/.sentinelpath/auth.json` (hors du dépôt ; la variable `SENTINELPATH_PASSWORD_HASH` reste prioritaire). `SENTINELPATH_AUTH=required` refuse tout accès tant qu'aucun mot de passe n'est défini.
 
 **5. Lancer SentinelPath**
 
