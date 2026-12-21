@@ -11,3 +11,5 @@ for folder in ("", "collector", "vulnerability", "agent"):
 
 # Les tests de l'API tournent sans connexion ; tests/test_auth.py reactive l'authentification.
 os.environ["SENTINELPATH_AUTH"] = "disabled"
+# ignore le fichier de configuration local du developpeur (~/.sentinelpath/auth.json)
+os.environ["SENTINELPATH_CONFIG"] = os.path.join(os.path.dirname(__file__), "no-such-auth.json")

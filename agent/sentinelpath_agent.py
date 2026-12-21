@@ -13,6 +13,7 @@ Prerequis :
 
 Variables d'environnement optionnelles :
   - SENTINELPATH_API_URL  (defaut : http://127.0.0.1:8000)
+  - SENTINELPATH_CA_BUNDLE  certificat de l'autorite locale (mkcert) si l'API est en HTTPS
   - GROQ_MODEL            (defaut : openai/gpt-oss-20b)
 
 Usage :
@@ -34,6 +35,9 @@ import requests
 from groq import Groq, APIConnectionError, APIStatusError, BadRequestError, RateLimitError
 
 API_URL = os.environ.get("SENTINELPATH_API_URL", "http://127.0.0.1:8000").rstrip("/")
+# API en HTTPS avec un certificat local (mkcert) : on fait confiance a CETTE autorite
+# uniquement pour les appels a l'API, la verification du certificat reste active.
+API_VERIFY = os.environ.get("SENTINELPATH_CA_BUNDLE") or True
 MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 
 HTTP_TIMEOUT = 30           # secondes
@@ -71,7 +75,7 @@ def api_get(route, analysis_id=None):
     params = {"analysis_id": analysis_id} if analysis_id is not None else None
     try:
         r = requests.get(f"{API_URL}{route}", params=params, timeout=HTTP_TIMEOUT,
-                         headers=auth_headers())
+                         headers=auth_headers(), verify=API_VERIFY)
     except requests.ConnectionError:
         raise BackendError(
             f"Backend injoignable sur {API_URL}. "
@@ -92,7 +96,8 @@ def api_get(route, analysis_id=None):
 def api_post(route, timeout=COLLECT_TIMEOUT):
     """POST sans corps sur le backend (lancement d'une collecte/analyse)."""
     try:
-        r = requests.post(f"{API_URL}{route}", timeout=timeout, headers=auth_headers())
+        r = requests.post(f"{API_URL}{route}", timeout=timeout, headers=auth_headers(),
+                          verify=API_VERIFY)
     except requests.ConnectionError:
         raise BackendError(f"Backend injoignable sur {API_URL}.")
     except requests.Timeout:

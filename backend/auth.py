@@ -31,13 +31,29 @@ import os
 import secrets
 import threading
 import time
+from pathlib import Path
 
 ITERATIONS = 600_000
 SESSION_COOKIE = "sentinelpath_session"
 SESSION_SECONDS = 8 * 3600
 MAX_FAILURES, FAILURE_WINDOW, LOCK_SECONDS = 5, 300, 60
 
-_SECRET = (os.environ.get("SENTINELPATH_SECRET") or secrets.token_hex(32)).encode()
+# Fichier de configuration local, HORS du depot, ecrit par "python -m backend.auth" :
+# plus besoin de setx ni de redemarrer le terminal. Les variables d'environnement restent
+# prioritaires.
+CONFIG_FILE = Path(os.environ.get("SENTINELPATH_CONFIG",
+                                  Path.home() / ".sentinelpath" / "auth.json"))
+
+
+def _file_config():
+    try:
+        return json.loads(Path(CONFIG_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+_SECRET = (os.environ.get("SENTINELPATH_SECRET") or _file_config().get("secret")
+           or secrets.token_hex(32)).encode()
 # Partage avec l'agent IA du meme processus (route /chat), qui en deduit son jeton d'API.
 os.environ.setdefault("SENTINELPATH_SECRET", _SECRET.decode())
 AGENT_TOKEN_CONTEXT = b"sentinelpath-agent-api"
@@ -64,7 +80,8 @@ def configured_user():
 
 
 def configured_hash():
-    return os.environ.get("SENTINELPATH_PASSWORD_HASH", "").strip()
+    return (os.environ.get("SENTINELPATH_PASSWORD_HASH")
+            or _file_config().get("password_hash") or "").strip()
 
 
 # --------------------------------------------------------------------------- #
@@ -160,13 +177,20 @@ def is_agent_request(authorization_header):
 # Outil en ligne de commande : generer l'empreinte d'un mot de passe
 # --------------------------------------------------------------------------- #
 if __name__ == "__main__":
-    print("Generation de l'empreinte du mot de passe SentinelPath (rien n'est enregistre).")
-    first = getpass.getpass("Mot de passe (12 caracteres minimum) : ")
+    print("Creation du mot de passe administrateur SentinelPath (identifiant : "
+          f"{configured_user()}).")
+    first = getpass.getpass("Mot de passe (12 caracteres minimum, rien ne s'affiche) : ")
     if len(first) < 12:
         raise SystemExit("Mot de passe trop court : 12 caracteres minimum.")
     if getpass.getpass("Confirmez : ") != first:
         raise SystemExit("Les deux saisies ne correspondent pas.")
-    print("\nDefinissez ces variables (PowerShell), puis relancez le serveur :\n")
-    print(f'  setx SENTINELPATH_PASSWORD_HASH "{hash_password(first)}"')
-    print(f'  setx SENTINELPATH_SECRET "{secrets.token_hex(32)}"')
-    print("\n(setx les enregistre pour les prochains terminaux : rouvrez VS Code apres.)")
+    config = {"password_hash": hash_password(first), "secret": secrets.token_hex(32)}
+    path = Path(CONFIG_FILE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    print(f"\nEnregistre dans {path} (empreinte seulement, jamais le mot de passe).")
+    print("Relancez le serveur : la page de connexion est maintenant active.")
